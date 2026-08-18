@@ -1,15 +1,13 @@
-# Order Flow Imbalance & Short-Horizon Price Impact
+# SPY Order Flow Imbalance Analysis
 
-An empirical market microstructure study examining the relationship between **Order Flow Imbalance (OFI)** and short-horizon SPY price movements using historical quote-level market data.
+This project investigates the relationship between **Order Flow Imbalance (OFI)** and short-term price movements in SPY using high-frequency quote data.
 
-## Research Question
+The analysis tests two separate questions:
 
-Does imbalance in liquidity at the best bid and ask explain or predict short-term price movements?
+1. Does OFI explain **contemporaneous (same-second) price changes**?
+2. Does OFI contain **predictive information about future price changes**?
 
-This project investigates two separate questions:
-
-1. **Price Impact:** How strongly is OFI associated with price movements occurring during the same period?
-2. **Prediction:** Does current OFI contain information about price movements 1–5 seconds into the future?
+The results show a strong and consistent contemporaneous relationship between OFI and price movements, but substantially weaker predictive power at 1-, 2-, and 5-second horizons.
 
 ---
 
@@ -19,31 +17,31 @@ Order Flow Imbalance measures changes in liquidity at the best bid and ask.
 
 For each quote event, OFI is calculated as:
 
-\[
+$$
 e_n =
-\mathbf{1}_{\{P_n^B \ge P_{n-1}^B\}}q_n^B
+\mathbf{1}_{\{P_n^B \ge P_{n-1}^B\}} q_n^B
 -
-\mathbf{1}_{\{P_n^B \le P_{n-1}^B\}}q_{n-1}^B
+\mathbf{1}_{\{P_n^B \le P_{n-1}^B\}} q_{n-1}^B
 -
-\mathbf{1}_{\{P_n^A \le P_{n-1}^A\}}q_n^A
+\mathbf{1}_{\{P_n^A \le P_{n-1}^A\}} q_n^A
 +
-\mathbf{1}_{\{P_n^A \ge P_{n-1}^A\}}q_{n-1}^A
-\]
+\mathbf{1}_{\{P_n^A \ge P_{n-1}^A\}} q_{n-1}^A
+$$
 
 where:
 
-- \(P^B\) = best bid price
-- \(q^B\) = best bid size
-- \(P^A\) = best ask price
-- \(q^A\) = best ask size
+- $P^B$ = best bid price
+- $q^B$ = best bid size
+- $P^A$ = best ask price
+- $q^A$ = best ask size
 
 Positive OFI represents stronger buy-side pressure, while negative OFI represents stronger sell-side pressure.
 
 Event-level OFI is aggregated into one-second intervals:
 
-\[
+$$
 OFI_t = \sum_{n \in t} e_n
-\]
+$$
 
 ---
 
@@ -64,9 +62,9 @@ High-frequency quote updates are aggregated into one-second observations for sta
 
 Mid-price is defined as:
 
-\[
+$$
 P_t^{mid} = \frac{P_t^{bid} + P_t^{ask}}{2}
-\]
+$$
 
 ---
 
@@ -78,21 +76,24 @@ Consecutive SPY quotes are compared to calculate the OFI contribution generated 
 
 ### 2. One-Second Aggregation
 
-Quote events are aggregated into one-second intervals containing:
+Event-level OFI observations are aggregated into one-second intervals.
+
+For each second, the analysis calculates:
 
 - Total OFI
-- Starting mid-price
-- Ending mid-price
+- Mid-price
 - Mid-price change
-- Number of quote events
+- Forward price changes
 
 ### 3. Contemporaneous Price Impact
 
 The relationship between OFI and same-second mid-price changes is estimated using OLS regression:
 
-\[
+$$
 \Delta P_t = \alpha + \beta OFI_t + \epsilon_t
-\]
+$$
+
+This tests how much of the price movement occurring during the same interval can be explained by order flow imbalance.
 
 ### 4. Forward Price Analysis
 
@@ -101,6 +102,20 @@ To distinguish immediate price impact from predictive information, OFI is tested
 - 1 second
 - 2 seconds
 - 5 seconds
+
+Conceptually, the forward return regression is:
+
+$$
+\Delta P_{t \rightarrow t+h}
+=
+\alpha_h
++
+\beta_h OFI_t
++
+\epsilon_{t,h}
+$$
+
+where $h$ represents the forward horizon.
 
 ### 5. Robustness Testing
 
@@ -112,74 +127,122 @@ The analysis is repeated across:
 - Midday
 - Market close
 
-This tests whether the observed relationship persists across different samples and intraday market environments.
+This allows the stability of the OFI-price relationship to be evaluated across different market conditions.
 
 ---
 
 ## Results
 
-### Multi-Day Validation
+### Multi-Day Analysis
 
-Across five trading days, the contemporaneous relationship between OFI and SPY mid-price changes remained consistently strong.
+The analysis was conducted across five trading days of SPY quote data.
 
-| Metric | Average Result |
+Average results across the five days:
+
+| Metric | Result |
 |---|---:|
-| Same-Second Correlation | **0.826** |
-| Same-Second R² | **68.3%** |
-| 1-Second Forward R² | **0.19%** |
-| 2-Second Forward R² | **0.22%** |
-| 5-Second Forward R² | **0.05%** |
+| Same-second correlation | 0.8261 |
+| Same-second R² | 0.6833 |
+| Average OFI coefficient | 0.00000992 |
+| 1-second forward R² | 0.0019 |
+| 2-second forward R² | 0.0022 |
+| 5-second forward R² | 0.0005 |
 
-Same-second R² ranged from approximately **61% to 75%** across the five tested days.
+The same-second relationship is consistently strong across the sample.
 
-### Intraday Validation
+OFI explains approximately **68% of the variation in contemporaneous one-second mid-price changes on average**.
 
-The contemporaneous OFI relationship also persisted across different periods of the trading day.
+However, explanatory power declines sharply when OFI is used to predict future price changes.
 
-| Window | Same-Second R² |
-|---|---:|
-| Market Open | **67.7%** |
-| Morning | **71.0%** |
-| Midday | **74.3%** |
-| Market Close | **39.4%** |
+---
 
-The relationship remained substantial across all tested periods, although its strength weakened near the market close.
+## Same-Second Relationship Across Days
+
+![Same-Second R-Squared by Day](same_second_r2_by_day.png)
+
+Same-second R² remained relatively high across all five trading days, demonstrating that the contemporaneous relationship between OFI and SPY mid-price changes was not isolated to a single trading session.
+
+---
+
+## Intraday Analysis
+
+The trading session was also divided into four windows:
+
+- Market Open
+- Morning
+- Midday
+- Market Close
+
+![Same-Second R-Squared by Window](same_second_r2_by_window.png)
+
+The strength of the contemporaneous relationship varies throughout the trading day.
+
+The tested sample showed particularly strong explanatory power during the middle portions of the trading session, while the relationship weakened near the market close.
+
+This suggests that the relationship between displayed liquidity imbalance and immediate price movement is sensitive to intraday market conditions.
+
+---
+
+## Forward Predictive Power
+
+![Forward Predictive R-Squared](forward_predictive_r2.png)
+
+While OFI strongly explains price movements occurring within the same second, its ability to explain subsequent price changes is substantially weaker.
+
+Across the five-day sample:
+
+- 1-second forward R² averaged approximately **0.19%**
+- 2-second forward R² averaged approximately **0.22%**
+- 5-second forward R² averaged approximately **0.05%**
+
+These results suggest that much of the information contained in top-of-book order flow imbalance is incorporated into prices very quickly.
+
+The distinction between **contemporaneous price impact** and **forward predictability** is therefore central to the results of this project.
 
 ---
 
 ## Key Findings
 
-The analysis produced two distinct results:
+1. **OFI has a strong contemporaneous relationship with SPY price movements.**
 
-**1. Strong contemporaneous price impact**
+   Across five trading days, OFI achieved an average same-second correlation of approximately **0.83** with mid-price changes.
 
-OFI exhibited a strong and relatively stable relationship with same-second SPY mid-price changes across multiple trading days and intraday periods.
+2. **Same-second explanatory power is substantial.**
 
-Across five tested days, the average same-second correlation was **0.826** and average R² was **68.3%**.
+   The average same-second regression produced an R² of approximately **0.68**.
 
-**2. Limited forward predictive power**
+3. **The relationship is persistent across trading days.**
 
-The strong contemporaneous relationship largely disappeared when OFI was used to explain future price changes.
+   Strong same-second explanatory power appeared throughout the multi-day sample rather than being driven by one isolated session.
 
-Average forward R² remained below **0.25%** at the 1-, 2-, and 5-second horizons.
+4. **OFI behavior varies intraday.**
 
-The results suggest that OFI captures information relevant to **immediate price formation**, while simple linear OFI alone provides little persistent short-horizon predictive power for SPY.
+   The strength of the relationship changes across the market open, morning, midday, and market close.
+
+5. **Forward predictive power is weak.**
+
+   R² falls sharply when OFI is used to explain price changes occurring 1, 2, or 5 seconds later.
+
+6. **Order-book information appears to be incorporated into prices rapidly.**
+
+   The contrast between strong contemporaneous explanatory power and weak forward predictability is consistent with a highly responsive and competitive market.
 
 ---
 
-## Visualizations
+## Limitations
 
-### Same-Second Price Impact Across Trading Days
+This project analyzes a limited sample of SPY quote data and should not be interpreted as evidence of a directly tradable strategy.
 
-![Same-Second R² by Day](same_second_r2_by_day.png)
+Several limitations remain:
 
-### Same-Second Price Impact Across Intraday Windows
+- The analysis covers only five trading days.
+- Only SPY is examined.
+- OFI is constructed from top-of-book bid and ask information rather than full depth-of-book data.
+- Transaction costs, bid-ask spread, latency, and execution probability are not modeled.
+- Same-second regression results measure contemporaneous association and should not be interpreted as out-of-sample predictive performance.
+- Market microstructure relationships may differ across securities, volatility regimes, and longer time periods.
 
-![Same-Second R² by Window](same_second_r2_by_window.png)
-
-### Forward Predictive Power
-
-![Forward Predictive R²](forward_predictive_r2.png)
+Future work could extend the analysis to additional securities, longer samples, alternative aggregation intervals, and richer order-book data.
 
 ---
 
@@ -187,29 +250,35 @@ The results suggest that OFI captures information relevant to **immediate price 
 
 ```text
 order-flow-imbalance/
+│
 ├── calculate_ofi.py
-├── multi_window_analysis.py
+│   └── Calculates event-level order flow imbalance
+│
+├── explore_data.py
+│   └── Downloads and explores historical quote data
+│
 ├── multi_day_analysis.py
+│   └── Tests OFI relationships across multiple trading days
+│
+├── multi_window_analysis.py
+│   └── Tests OFI across intraday trading windows
+│
 ├── visualize_results.py
-├── multi_window_results.csv
+│   └── Generates visualizations from analysis results
+│
 ├── multi_day_results.csv
+│   └── Multi-day regression results
+│
+├── multi_window_results.csv
+│   └── Intraday-window regression results
+│
 ├── same_second_r2_by_day.png
 ├── same_second_r2_by_window.png
 ├── forward_predictive_r2.png
+│
+├── .gitignore
 └── README.md
 ```
-
-### `calculate_ofi.py`
-Constructs event-level OFI from historical SPY quotes, aggregates observations into one-second intervals, and performs initial contemporaneous and forward regressions.
-
-### `multi_window_analysis.py`
-Tests OFI relationships across different intraday periods, including the market open, morning, midday, and market close.
-
-### `multi_day_analysis.py`
-Tests the stability of OFI relationships across multiple trading days using a consistent intraday window.
-
-### `visualize_results.py`
-Generates the figures used to compare contemporaneous price impact and forward predictive performance.
 
 ---
 
@@ -218,25 +287,19 @@ Generates the figures used to compare contemporaneous price impact and forward p
 - Python
 - pandas
 - NumPy
-- Statsmodels
 - Matplotlib
+- statsmodels
 - Alpaca Market Data API
-- Git
+- Git / GitHub
 
 ---
 
-## Limitations & Future Work
+## Conclusion
 
-This study focuses on **SPY**, top-of-book quote data, and a limited historical sample. The analysis establishes statistical relationships but does not demonstrate an executable or profitable trading strategy.
+This project demonstrates how high-frequency order-book information can be transformed into a quantitative market microstructure signal and evaluated statistically.
 
-Potential extensions include:
+Across five SPY trading days, Order Flow Imbalance exhibited a strong relationship with contemporaneous one-second mid-price changes, with an average R² of approximately **0.68**.
 
-- Expanding the analysis to longer historical periods
-- Testing additional securities and liquidity environments
-- Incorporating multiple levels of order-book depth
-- Normalizing OFI by available market depth
-- Using robust or HAC standard errors for high-frequency time-series dependence
-- Investigating nonlinear relationships and interactions
-- Evaluating transaction costs, latency, and executable trading strategies
+However, predictive performance deteriorated substantially at forward horizons of 1, 2, and 5 seconds.
 
-These extensions could help determine whether richer order-book information contains predictive structure not captured by the simple linear OFI model.
+The results highlight an important distinction in market microstructure: a variable can strongly explain **how prices are moving now** without necessarily providing a profitable signal for **where prices will move next**.
